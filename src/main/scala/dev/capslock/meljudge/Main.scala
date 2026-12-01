@@ -247,7 +247,7 @@ object Main:
   private[meljudge] val template: String =
     """# meljudge rule file. Generated because none existed; edit freely.
       |#
-      |# A rule is: ACTION [log] CONDITION...
+      |# A rule is: ACTION [log] CONDITION... [reason "TEXT"]
       |#   ACTION    := pass | block | ask | delegate
       |#   CONDITION := all | (prefix | has | exact) [CMD, CMD...]
       |# Rules are evaluated per command and the last matching rule wins, so put
