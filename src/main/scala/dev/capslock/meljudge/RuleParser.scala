@@ -47,9 +47,10 @@ object RuleParser:
 
   private def prefixCond[$: P]: P[Condition] = P("prefix" ~/ hsOpt ~ list).map(Condition.Prefix(_))
   private def hasCond[$: P]: P[Condition] = P("has" ~/ hsOpt ~ list).map(Condition.Has(_))
+  private def exactCond[$: P]: P[Condition] = P("exact" ~/ hsOpt ~ list).map(Condition.Exact(_))
 
   private def condition[$: P]: P[Condition] =
-    P(("all" ~ &(hs | lineEnd)).map(_ => Condition.All) | prefixCond | hasCond)
+    P(("all" ~ &(hs | lineEnd)).map(_ => Condition.All) | prefixCond | hasCond | exactCond)
 
   private def action[$: P]: P[Action] =
     P(StringIn("pass", "block", "ask", "delegate").! ~ &(hs)).map {
@@ -122,10 +123,13 @@ object RuleParser:
       r.conditions.collectFirst {
         case Condition.Prefix(ps) if ps.isEmpty => "prefix list is empty"
         case Condition.Has(ps) if ps.isEmpty    => "has list is empty"
+        case Condition.Exact(ps) if ps.isEmpty  => "exact list is empty"
         case c if patternsOf(c).exists(_.words.isEmpty)            => "pattern has no words"
         case c if patternsOf(c).exists(_.words.exists(_.isEmpty)) => "pattern has an empty word"
         case Condition.Prefix(ps) if ps.exists(_.words.head.contains('/')) =>
           "first word of a prefix pattern must not contain /"
+        case Condition.Exact(ps) if ps.exists(_.words.headOption.exists(_.contains('/'))) =>
+          "first word of an exact pattern must not contain /"
       }
 
   private def patternsOf(c: Condition): Vector[Pattern] =
@@ -133,6 +137,7 @@ object RuleParser:
       case Condition.All        => Vector.empty
       case Condition.Prefix(ps) => ps
       case Condition.Has(ps)    => ps
+      case Condition.Exact(ps)  => ps
 
   private def lineCol(source: String, index: Int): (Int, Int) =
     val before = source.take(index)

@@ -45,6 +45,8 @@ object Judge:
       case Condition.All          => true
       case Condition.Prefix(pats) => pats.exists(matchesPattern(rule.action, _, cmd))
       case Condition.Has(pats)    => pats.exists(matchesAnywhere(_, cmd))
+      case Condition.Exact(pats)  =>
+        pats.exists(p => p.words.size == cmd.words.size && matchesPattern(rule.action, p, cmd))
     }
 
   /** `has`: the pattern equals a contiguous run of literal argv words at some
