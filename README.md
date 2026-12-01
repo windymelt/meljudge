@@ -57,6 +57,9 @@ Some details of the matching:
   `has [rm -rf]` needs the two words next to each other. Conditions on one
   rule are ANDed: `block prefix [git push] has [--force]` denies only
   forced pushes.
+- `exact [git tag]` matches only when the whole argv is `git` `tag`.
+  Placed after `block prefix [git tag]`, `pass exact [git tag]` allows a
+  bare `git tag`, which lists tags, while `git tag v1.0` stays denied.
 - Words whose value is not known until runtime (`$VAR`, `$(...)`, globs,
   tilde expansion, escapes) never satisfy a pattern word.
 - `reason "..."` on a `block` or `ask` rule is put in front of the decision

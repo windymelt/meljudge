@@ -18,19 +18,23 @@ ask       prefix [git]
 pass      prefix [git status, git diff, git log]
 pass log  prefix [gh]
 delegate  prefix [gh auth]
-block     prefix [rm -rf]
+block     prefix [rm -rf, git tag]
+pass      exact [git tag]
 block     prefix [git push --force] reason "Force pushes are forbidden here. Push to a new branch instead."
 ```
 
 Because the last matching rule wins, broad rules come first and the most
 specific rules come last. Here `block` is placed last so that `ask prefix [git]`
-cannot override it for `git push --force`.
+cannot override it for `git push --force`. `pass exact [git tag]` comes after
+`block prefix [git tag]` so that a bare `git tag`, which lists tags, is
+allowed while `git tag v1.0` is denied.
 
 ## Syntax
 
 The file is a sequence of lines. A line is empty, a comment, a `set`
 statement, or a rule. There is one statement per line, except that the
-bracketed list of a `prefix` or `has` condition may span multiple lines.
+bracketed list of a `prefix`, `has`, or `exact` condition may span
+multiple lines.
 
 ```
 file       := (line NEWLINE)* line?
@@ -43,7 +47,7 @@ name       := bareword
 
 rule       := action (HS "log")? (HS condition)+ (HS "reason" HS quoted)?
 action     := "pass" | "block" | "ask" | "delegate"
-condition  := "all" | ("prefix" | "has") HS? list
+condition  := "all" | ("prefix" | "has" | "exact") HS? list
 list       := "[" WS? pattern (WS? "," WS? pattern)* WS? "]"
 pattern    := word (HS word)*
 
@@ -73,9 +77,10 @@ Notes:
 Loading fails with an error that names the offending line when:
 
 - `all` appears together with any other condition in the same rule.
-- A `prefix` or `has` list is empty, or a pattern in it has no words.
-- The first word of a `prefix` pattern contains `/`. Prefix patterns name
-  commands, not paths (see *Matching*).
+- A `prefix`, `has`, or `exact` list is empty, or a pattern in it has no
+  words.
+- The first word of a `prefix` or `exact` pattern contains `/`. These
+  patterns name commands, not paths (see *Matching argv[0]*).
 - A `set` names an unknown setting, or the same setting is set twice.
 - A `reason` string is empty.
 
@@ -111,6 +116,8 @@ it.
   the command's argv.
 - `has [p1, p2, ...]` holds when at least one pattern matches anywhere in the
   command's argv.
+- `exact [p1, p2, ...]` holds when at least one pattern matches the whole
+  of the command's argv.
 
 A `prefix` pattern matches a command when:
 
@@ -123,6 +130,12 @@ A `prefix` pattern matches a command when:
 Matching never inspects argv beyond the pattern's length. A `prefix` pattern
 matches only at the start of argv: `prefix [git status]` matches neither
 `sudo git status` nor `echo git status`.
+
+An `exact` pattern matches a command when the command's argv has exactly as
+many words as the pattern and the pattern matches it as a `prefix` pattern.
+`exact [git tag]` matches `git tag` but neither `git tag v1.0` nor
+`git tag -l`. Redirections and environment assignments are not argv words,
+so `exact [git tag]` also matches `git tag > tags.txt` and `FOO=1 git tag`.
 
 A `has` pattern matches a command when its words equal a contiguous run of
 literal argv words at any offset. `has [rm -rf]` matches `sudo rm -rf x` and

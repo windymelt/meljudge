@@ -59,6 +59,16 @@ class RuleParserSuite extends munit.FunSuite:
     assertEquals(err("block has []").message, "has list is empty")
     assertEquals(err("""block has [""]""").message, "pattern has an empty word")
 
+  test("exact condition"):
+    val rs = ok("pass exact [git tag, git tag -l]")
+    assertEquals(
+      rs.rules.head.conditions,
+      Vector(Condition.Exact(Vector(Pattern(Vector("git", "tag")), Pattern(Vector("git", "tag", "-l"))))),
+    )
+    assertEquals(err("pass exact []").message, "exact list is empty")
+    assertEquals(err("""pass exact [git ""]""").message, "pattern has an empty word")
+    assertEquals(err("block exact [/usr/bin/git]").message, "first word of an exact pattern must not contain /")
+
   test("reason modifier"):
     assertEquals(ok("""block prefix [rm] reason "Say \"no\"."""").rules.head.reason, Some("Say \"no\"."))
     assertEquals(ok("""ask log has [--force] prefix [git] reason "why"""").rules.head.reason, Some("why"))

@@ -105,6 +105,27 @@ class JudgeSuite extends munit.FunSuite:
     assertEquals(decide("block prefix [git push] has [--force]", cmd("git", "push")), Decision.Delegate)
     assertEquals(decide("block prefix [git push] has [--force]", cmd("gh", "--force")), Decision.Delegate)
 
+  test("exact matches only the whole argv"):
+    assertEquals(decide("pass exact [git tag]", cmd("git", "tag")), Decision.Allow)
+    assertEquals(decide("pass exact [git tag]", cmd("git", "tag", "v1.0")), Decision.Delegate)
+    assertEquals(decide("pass exact [git tag]", cmd("git")), Decision.Delegate)
+    assertEquals(decide("pass exact [git tag, git tag -l]", cmd("git", "tag", "-l")), Decision.Allow)
+
+  test("exact after a broader block allows only the bare form"):
+    val src = "block prefix [git tag]\npass exact [git tag]"
+    assertEquals(decide(src, cmd("git", "tag")), Decision.Allow)
+    assertEquals(decide(src, cmd("git", "tag", "v1.0")), Decision.Deny)
+    assertEquals(decide(src, cmd("git", "tag", "-d", "v1.0")), Decision.Deny)
+
+  test("exact compares argv[0] like prefix"):
+    assertEquals(decide("pass exact [git tag]", cmd("/usr/bin/git", "tag")), Decision.Delegate)
+    assertEquals(decide("block exact [git tag]", cmd("/usr/bin/git", "tag")), Decision.Deny)
+
+  test("exact never matches uncertain words"):
+    val c = SimpleCommand(Vector(Word.lit("git"), Word.uncertain))
+    assertEquals(decide("pass exact [git tag]", c), Decision.Delegate)
+    assertEquals(decide("pass exact [git]", c), Decision.Delegate)
+
   test("multiple conditions are conjoined"):
     assertEquals(decide("block prefix [git] prefix [git push]", cmd("git", "push")), Decision.Deny)
     assertEquals(decide("block prefix [git] prefix [git push]", cmd("git", "pull")), Decision.Delegate)

@@ -249,7 +249,7 @@ object Main:
       |#
       |# A rule is: ACTION [log] CONDITION...
       |#   ACTION    := pass | block | ask | delegate
-      |#   CONDITION := all | prefix [CMD, CMD...]
+      |#   CONDITION := all | (prefix | has | exact) [CMD, CMD...]
       |# Rules are evaluated per command and the last matching rule wins, so put
       |# broad rules first and specific ones last. Example:
       |#
