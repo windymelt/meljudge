@@ -95,12 +95,12 @@ Loading fails with an error that names the offending line when:
 
 ### Units of evaluation
 
-A Bash command line is parsed into the *simple commands* that may execute
-(see `CommandParser`). This includes commands inside command and process
-substitutions, which are evaluated as siblings of the command that contains
-them. A simple command has an argv; each argv word is either *literal* (its
-value is known statically) or *uncertain* (it contains parameter expansion,
-command substitution, globbing, tilde expansion, or escapes).
+A Bash command line is parsed into the *simple commands* that may execute.
+This includes commands inside command and process substitutions, which are
+evaluated as siblings of the command that contains them. A simple command
+has an argv; each argv word is either *literal* (its value is known
+statically) or *uncertain* (it contains parameter expansion, command
+substitution, globbing, tilde expansion, or escapes).
 
 Rules are evaluated against each simple command independently. Simple
 commands with an empty argv (assignment-only statements such as `FOO=bar`)

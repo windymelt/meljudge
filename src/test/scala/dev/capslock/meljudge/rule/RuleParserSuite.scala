@@ -1,4 +1,4 @@
-package dev.capslock.meljudge
+package dev.capslock.meljudge.rule
 
 class RuleParserSuite extends munit.FunSuite:
   private def ok(src: String): RuleSet =

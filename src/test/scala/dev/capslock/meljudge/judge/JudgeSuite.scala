@@ -1,4 +1,7 @@
-package dev.capslock.meljudge
+package dev.capslock.meljudge.judge
+
+import dev.capslock.meljudge.rule.*
+import dev.capslock.meljudge.shell.{SimpleCommand, Word}
 
 class JudgeSuite extends munit.FunSuite:
   private def rules(src: String): RuleSet =
@@ -140,3 +143,13 @@ class JudgeSuite extends munit.FunSuite:
     assertEquals(v.decision, Decision.Deny)
     assertEquals(v.logs.map(e => (e.command.words.map(_.text), e.rule.line)),
       Vector((Vector("rm", "x"), 2), (Vector("gh", "auth"), 3)))
+
+  test("deny and ask carry the first deciding command and its rule"):
+    val rs = rules("""ask   prefix [git]
+      |block prefix [rm]
+      |pass  prefix [ls]
+      |""".stripMargin)
+    val deny = Judge.judge(rs, Vector(cmd("git", "x"), cmd("rm", "a"), cmd("rm", "b")))
+    assertEquals(deny.outcome, Outcome.Deny(cmd("rm", "a"), rs.rules(1)))
+    val ask = Judge.judge(rs, Vector(cmd("ls"), cmd("git", "a"), cmd("git", "b")))
+    assertEquals(ask.outcome, Outcome.Ask(cmd("git", "a"), rs.rules(0)))

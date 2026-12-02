@@ -1,4 +1,4 @@
-package dev.capslock.meljudge
+package dev.capslock.meljudge.shell
 
 /** A single argv element of a simple command. When `literal` is false, the
   * value is not known until runtime (it contains parameter expansion, command
@@ -24,10 +24,3 @@ final case class SimpleCommand(
     outputRedirect: Boolean = false,
     envPrefix: Boolean = false,
 )
-
-enum ParseError:
-  /** The command line itself is not valid bash. */
-  case Unparseable(message: String)
-
-  /** The parser backend failed; the command line may still be valid. */
-  case ParserFailure(message: String)

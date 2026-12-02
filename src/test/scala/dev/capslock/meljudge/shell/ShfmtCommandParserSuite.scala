@@ -1,4 +1,4 @@
-package dev.capslock.meljudge
+package dev.capslock.meljudge.shell
 
 class ShfmtCommandParserSuite extends munit.FunSuite:
   private val parser = ShfmtCommandParser()
