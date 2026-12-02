@@ -1,4 +1,4 @@
-package dev.capslock.meljudge
+package dev.capslock.meljudge.rule
 
 /** Data model of the rule language. See docs/rules.md for the specification.
   */

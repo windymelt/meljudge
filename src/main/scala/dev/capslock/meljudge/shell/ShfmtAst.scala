@@ -1,36 +1,8 @@
-package dev.capslock.meljudge
+package dev.capslock.meljudge.shell
 
-import java.io.IOException
-import java.nio.charset.StandardCharsets
-
-/** A [[CommandParser]] backed by `shfmt --tojson`, which serializes the
-  * mvdan/sh AST as JSON.
-  */
-final class ShfmtCommandParser(shfmtPath: String = "shfmt") extends CommandParser:
-  import ShfmtCommandParser.*
-
-  def parse(source: String): Either[ParseError, Vector[SimpleCommand]] =
-    runShfmt(source).flatMap(decode)
-
-  private def runShfmt(source: String): Either[ParseError, String] =
-    try
-      val proc =
-        new ProcessBuilder(shfmtPath, "--tojson", "-ln", "bash").start()
-      val stdin = proc.getOutputStream
-      stdin.write(source.getBytes(StandardCharsets.UTF_8))
-      stdin.close()
-      val out = Io.readAll(proc.getInputStream)
-      val err = Io.readAll(proc.getErrorStream)
-      val code = proc.waitFor()
-      if code == 0 then Right(out)
-      else Left(ParseError.Unparseable(err.trim))
-    catch
-      case e: IOException =>
-        Left(ParseError.ParserFailure(s"failed to run $shfmtPath: ${e.getMessage}"))
-      case e: InterruptedException =>
-        Left(ParseError.ParserFailure(s"interrupted while running $shfmtPath"))
-
-  private def decode(json: String): Either[ParseError, Vector[SimpleCommand]] =
+/** Decodes the mvdan/sh AST emitted by `shfmt --tojson` into simple commands. */
+private[shell] object ShfmtAst:
+  def commands(json: String): Either[ParseError, Vector[SimpleCommand]] =
     try Right(visitStmts(field(ujson.read(json), "Stmts"), redirected = false))
     catch
       case e: Exception =>
@@ -168,7 +140,6 @@ final class ShfmtCommandParser(shfmtPath: String = "shfmt") extends CommandParse
       digits.nonEmpty && digits.forall(_.isDigit)
     }
 
-private object ShfmtCommandParser:
   private val uncertainChars = Set('*', '?', '[', '\\', '~')
 
   // Numeric values of mvdan/sh v3 syntax token constants as serialized by

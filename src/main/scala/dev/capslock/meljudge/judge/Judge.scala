@@ -1,4 +1,7 @@
-package dev.capslock.meljudge
+package dev.capslock.meljudge.judge
+
+import dev.capslock.meljudge.rule.*
+import dev.capslock.meljudge.shell.SimpleCommand
 
 /** The decision for a whole command line. See docs/rules.md, "Line
   * decision".
@@ -6,13 +9,30 @@ package dev.capslock.meljudge
 enum Decision:
   case Allow, Deny, Ask, Delegate
 
+/** How a command line was decided. `Deny` and `Ask` carry the command that
+  * decided the line and the rule adopted for it: the first command whose rule
+  * is a block rule, or an ask rule, respectively.
+  */
+enum Outcome:
+  case Allow
+  case Deny(command: SimpleCommand, rule: Rule)
+  case Ask(command: SimpleCommand, rule: Rule)
+  case Delegate
+
 /** The verdict of one simple command: the last matching rule, if any. */
 final case class CommandVerdict(command: SimpleCommand, rule: Option[Rule])
 
 /** One entry produced by a rule carrying `log`. */
 final case class LogEntry(command: SimpleCommand, rule: Rule)
 
-final case class Verdict(decision: Decision, commands: Vector[CommandVerdict]):
+final case class Verdict private[judge] (outcome: Outcome, commands: Vector[CommandVerdict]):
+  def decision: Decision =
+    outcome match
+      case Outcome.Allow      => Decision.Allow
+      case Outcome.Deny(_, _) => Decision.Deny
+      case Outcome.Ask(_, _)  => Decision.Ask
+      case Outcome.Delegate   => Decision.Delegate
+
   def logs: Vector[LogEntry] =
     commands.collect { case CommandVerdict(c, Some(r)) if r.log => LogEntry(c, r) }
 
@@ -24,23 +44,27 @@ object Judge:
   def judge(rules: RuleSet, commands: Vector[SimpleCommand]): Verdict =
     val evaluated = commands.filter(_.words.nonEmpty)
     val verdicts = evaluated.map(c => CommandVerdict(c, lastMatch(rules, c)))
-    val actions = verdicts.map(_.rule.map(_.action))
 
-    val decision =
-      if actions.contains(Some(Action.Block)) then Decision.Deny
-      else if actions.contains(Some(Action.Ask)) then Decision.Ask
-      else if actions.nonEmpty && actions.forall(_.contains(Action.Pass)) then Decision.Allow
-      else Decision.Delegate
+    def firstAdopting(action: Action): Option[(SimpleCommand, Rule)] =
+      verdicts.collectFirst { case CommandVerdict(c, Some(r)) if r.action == action => (c, r) }
 
-    Verdict(decision, verdicts)
+    val outcome =
+      firstAdopting(Action.Block).map(Outcome.Deny(_, _))
+        .orElse(firstAdopting(Action.Ask).map(Outcome.Ask(_, _)))
+        .getOrElse(
+          if verdicts.nonEmpty && verdicts.forall(_.rule.exists(_.action == Action.Pass)) then Outcome.Allow
+          else Outcome.Delegate,
+        )
+
+    Verdict(outcome, verdicts)
 
   /** The last rule that matches `cmd`, if any. */
-  def lastMatch(rules: RuleSet, cmd: SimpleCommand): Option[Rule] =
+  private def lastMatch(rules: RuleSet, cmd: SimpleCommand): Option[Rule] =
     rules.rules.foldLeft(Option.empty[Rule]) { (acc, r) =>
       if matches(r, cmd) then Some(r) else acc
     }
 
-  def matches(rule: Rule, cmd: SimpleCommand): Boolean =
+  private def matches(rule: Rule, cmd: SimpleCommand): Boolean =
     rule.conditions.forall {
       case Condition.All          => true
       case Condition.Prefix(pats) => pats.exists(matchesPattern(rule.action, _, cmd))

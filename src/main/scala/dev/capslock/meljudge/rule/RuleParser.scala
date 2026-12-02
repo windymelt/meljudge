@@ -1,4 +1,4 @@
-package dev.capslock.meljudge
+package dev.capslock.meljudge.rule
 
 import fastparse.*
 import NoWhitespace.*
